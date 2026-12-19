@@ -4,22 +4,32 @@ Small Python exercises for learning to work with service logs as I prepare to bu
 
 ## Count errors by service
 
-`count_errors.py` reads five sample log events defined in the script. Each event has a service name and a log level. The script counts `ERROR` events for each service and prints only services with at least one error.
+Each CSV row represents one log event. The script counts rows whose `level` is `ERROR` and prints a count for each affected service. It reads the file one row at a time using Python's standard library.
 
 ### Run
 
-From the repository folder, run:
+From the repository folder, run the bundled five-event sample:
 
 ```powershell
 py count_errors.py
 ```
 
-### Expected output
+Expected output:
 
 ```text
 {'payment': 2, 'checkout': 1}
 ```
 
+To use your own UTF-8 CSV, include the headers `service` and `level` and pass its path:
+
+```powershell
+py count_errors.py "my logs.csv"
+```
+
 ### Checks
 
-The script uses three assertions to verify that it counts repeated errors correctly, returns an empty dictionary for empty input, and returns an empty dictionary when all events have level `INFO`.
+Run the tests for the bundled sample, empty input, INFO-only events, and a missing CSV column:
+
+```powershell
+py -m unittest -v
+```

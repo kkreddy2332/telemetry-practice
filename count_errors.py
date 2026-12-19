@@ -1,3 +1,8 @@
+import argparse
+import csv
+from pathlib import Path
+
+
 def count_errors(events):
     """Return the number of ERROR events for each affected service."""
     counts = {}
@@ -8,18 +13,29 @@ def count_errors(events):
     return counts
 
 
+def count_file(path):
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        rows = csv.DictReader(source, strict=True)
+        required = {"service", "level"}
+        if not required.issubset(rows.fieldnames or []):
+            raise ValueError("CSV must include the columns service and level")
+
+        def events():
+            for row in rows:
+                if not row["service"] or not row["level"]:
+                    raise ValueError(f"missing service or level on line {rows.line_num}")
+                yield row
+
+        return count_errors(events())
+
+
 if __name__ == "__main__":
-    events = [
-        {"service": "payment", "level": "ERROR"},
-        {"service": "checkout", "level": "INFO"},
-        {"service": "payment", "level": "ERROR"},
-        {"service": "checkout", "level": "ERROR"},
-        {"service": "frontend", "level": "INFO"},
-    ]
-
-    result = count_errors(events)
-    assert result == {"payment": 2, "checkout": 1}
-    assert count_errors([]) == {}
-    assert count_errors([{"service": "frontend", "level": "INFO"}]) == {}
-
-    print(result)
+    parser = argparse.ArgumentParser(description="Count ERROR log events by service.")
+    parser.add_argument("csv_file", nargs="?", type=Path,
+                        default=Path(__file__).with_name("events.csv"),
+                        help="CSV input (default: bundled events.csv)")
+    args = parser.parse_args()
+    try:
+        print(count_file(args.csv_file))
+    except (OSError, ValueError, csv.Error) as error:
+        parser.exit(1, f"Error: {error}\n")

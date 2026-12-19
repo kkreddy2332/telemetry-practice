@@ -1,0 +1,24 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from count_errors import count_errors, count_file
+
+
+class ErrorCounterTests(unittest.TestCase):
+    def test_bundled_sample(self):
+        sample = Path(__file__).with_name("events.csv")
+        self.assertEqual(count_file(sample), {"payment": 2, "checkout": 1})
+
+    def test_empty_input(self):
+        self.assertEqual(count_errors([]), {})
+
+    def test_info_only(self):
+        self.assertEqual(count_errors([{"service": "frontend", "level": "INFO"}]), {})
+
+    def test_missing_column(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.csv"
+            path.write_text("service\npayment\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "columns service and level"):
+                count_file(path)
