@@ -26,9 +26,19 @@ To use your own UTF-8 CSV, include the headers `service` and `level` and pass it
 py count_errors.py "my logs.csv"
 ```
 
+To get JSON output for use in another program, run:
+
+```powershell
+py count_errors.py --json
+```
+
+The sample produces `{"payment": 2, "checkout": 1}`. Each required header must
+appear once. Extra named columns are allowed. A missing service or level in a
+record produces an error with its line number.
+
 ### Checks
 
-Run the tests for the bundled sample, empty input, INFO-only events, and a missing CSV column:
+Run the CSV validation, counting, and command-line tests:
 
 ```powershell
 py -m unittest -v
