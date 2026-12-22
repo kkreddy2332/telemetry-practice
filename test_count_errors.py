@@ -22,3 +22,9 @@ class ErrorCounterTests(unittest.TestCase):
             path.write_text("service\npayment\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "columns service and level"):
                 count_file(path)
+
+    def test_utf8_bom(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "events.csv"
+            path.write_text("service,level\npayment,ERROR\n", encoding="utf-8-sig")
+            self.assertEqual(count_file(path), {"payment": 1})
