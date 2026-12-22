@@ -28,3 +28,10 @@ class ErrorCounterTests(unittest.TestCase):
             path = Path(folder) / "events.csv"
             path.write_text("service,level\npayment,ERROR\n", encoding="utf-8-sig")
             self.assertEqual(count_file(path), {"payment": 1})
+
+    def test_incomplete_row_reports_line_number(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "events.csv"
+            path.write_text("service,level\npayment,INFO\ncheckout\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing service or level on line 3"):
+                count_file(path)
