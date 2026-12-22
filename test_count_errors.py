@@ -1,3 +1,6 @@
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,3 +45,10 @@ class ErrorCounterTests(unittest.TestCase):
             path.write_text("service,level,level\npayment,ERROR,INFO\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "duplicate service or level"):
                 count_file(path)
+
+    def test_json_cli(self):
+        script = Path(__file__).with_name("count_errors.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--json"], capture_output=True, text=True, check=True
+        )
+        self.assertEqual(json.loads(result.stdout), {"payment": 2, "checkout": 1})
