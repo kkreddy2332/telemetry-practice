@@ -1,5 +1,6 @@
 import argparse
 import csv
+import json
 from pathlib import Path
 
 
@@ -34,8 +35,12 @@ if __name__ == "__main__":
     parser.add_argument("csv_file", nargs="?", type=Path,
                         default=Path(__file__).with_name("events.csv"),
                         help="CSV input (default: bundled events.csv)")
+    parser.add_argument("--json", action="store_true",
+                        help="output counts as JSON")
     args = parser.parse_args()
     try:
-        print(count_file(args.csv_file))
+        counts = count_file(args.csv_file)
     except (OSError, ValueError, csv.Error) as error:
         parser.exit(1, f"Error: {error}\n")
+
+    print(json.dumps(counts) if args.json else counts)
