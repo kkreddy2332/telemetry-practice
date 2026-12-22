@@ -21,6 +21,9 @@ def count_file(path):
         if not required.issubset(rows.fieldnames or []):
             raise ValueError("CSV must include the columns service and level")
 
+        if any(rows.fieldnames.count(name) > 1 for name in required):
+            raise ValueError("duplicate service or level column")
+
         def events():
             for row in rows:
                 if not row["service"] or not row["level"]:

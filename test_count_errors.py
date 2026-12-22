@@ -35,3 +35,10 @@ class ErrorCounterTests(unittest.TestCase):
             path.write_text("service,level\npayment,INFO\ncheckout\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "missing service or level on line 3"):
                 count_file(path)
+
+    def test_duplicate_required_header(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "events.csv"
+            path.write_text("service,level,level\npayment,ERROR,INFO\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate service or level"):
+                count_file(path)
