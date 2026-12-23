@@ -71,3 +71,17 @@ class ErrorCounterTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertEqual(result.stdout, "")
             self.assertIn("Error:", result.stderr)
+
+    def test_minimum_count_cli(self):
+        script = Path(__file__).with_name("count_errors.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--json", "--min-count", "2"],
+            capture_output=True, text=True, check=True
+        )
+        self.assertEqual(json.loads(result.stdout), {"payment": 2})
+        invalid = subprocess.run(
+            [sys.executable, str(script), "--min-count", "0"],
+            capture_output=True, text=True
+        )
+        self.assertEqual(invalid.returncode, 2)
+        self.assertIn("--min-count must be at least 1", invalid.stderr)

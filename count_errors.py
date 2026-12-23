@@ -42,10 +42,16 @@ if __name__ == "__main__":
                         help="CSV input (default: bundled events.csv)")
     parser.add_argument("--json", action="store_true",
                         help="output counts as JSON")
+    parser.add_argument("--min-count", type=int, default=1,
+                        help="only show services with at least this many errors")
     args = parser.parse_args()
+    if args.min_count < 1:
+        parser.error("--min-count must be at least 1")
     try:
         counts = count_file(args.csv_file)
     except (OSError, ValueError, csv.Error) as error:
         parser.exit(1, f"Error: {error}\n")
 
+    counts = {service: count for service, count in counts.items()
+              if count >= args.min_count}
     print(json.dumps(counts) if args.json else counts)

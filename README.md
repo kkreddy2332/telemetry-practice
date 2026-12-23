@@ -36,6 +36,14 @@ The sample produces `{"payment": 2, "checkout": 1}`. Each required header must
 appear once. Extra named columns are allowed. A missing service or level in a
 record produces an error with its line number.
 
+Filter services to those with at least two errors:
+
+```powershell
+py count_errors.py --json --min-count 2
+```
+
+The sample produces `{"payment": 2}`. Records with surplus fields are rejected.
+
 ### Checks
 
 Run the CSV validation, counting, and command-line tests:
