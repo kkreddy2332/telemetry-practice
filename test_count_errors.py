@@ -59,3 +59,15 @@ class ErrorCounterTests(unittest.TestCase):
             path.write_text("service,level\npayment,ERROR,unexpected\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "unexpected extra fields on line 2"):
                 count_file(path)
+
+    def test_missing_file_cli(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(__file__).with_name("count_errors.py")
+            path = Path(folder) / "absent.csv"
+            result = subprocess.run(
+                [sys.executable, str(script), str(path), "--json"],
+                capture_output=True, text=True
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("Error:", result.stderr)
