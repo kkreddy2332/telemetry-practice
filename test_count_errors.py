@@ -52,3 +52,10 @@ class ErrorCounterTests(unittest.TestCase):
             [sys.executable, str(script), "--json"], capture_output=True, text=True, check=True
         )
         self.assertEqual(json.loads(result.stdout), {"payment": 2, "checkout": 1})
+
+    def test_surplus_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "events.csv"
+            path.write_text("service,level\npayment,ERROR,unexpected\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unexpected extra fields on line 2"):
+                count_file(path)

@@ -26,6 +26,8 @@ def count_file(path):
 
         def events():
             for row in rows:
+                if None in row:
+                    raise ValueError(f"unexpected extra fields on line {rows.line_num}")
                 if not row["service"] or not row["level"]:
                     raise ValueError(f"missing service or level on line {rows.line_num}")
                 yield row
