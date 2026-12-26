@@ -110,3 +110,17 @@ class ErrorCounterTests(unittest.TestCase):
             capture_output=True, check=True
         )
         self.assertEqual(json.loads(result.stdout), {"caf\u00e9": 1})
+
+    def test_sort_cli(self):
+        script = Path(__file__).with_name("count_errors.py")
+        rows = "service,level\nzeta,ERROR\nbeta,ERROR\nalpha,ERROR\nbeta,ERROR\n"
+        for order, expected in (
+            ("count", [("beta", 2), ("alpha", 1), ("zeta", 1)]),
+            ("service", [("alpha", 1), ("beta", 2), ("zeta", 1)]),
+        ):
+            with self.subTest(order=order):
+                result = subprocess.run(
+                    [sys.executable, str(script), "-", "--json", "--sort", order],
+                    input=rows, capture_output=True, text=True, check=True
+                )
+                self.assertEqual(list(json.loads(result.stdout).items()), expected)

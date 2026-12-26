@@ -57,6 +57,8 @@ if __name__ == "__main__":
                         help="output counts as JSON")
     parser.add_argument("--min-count", type=int, default=1,
                         help="only show services with at least this many errors")
+    parser.add_argument("--sort", choices=("count", "service"),
+                        help="order by error count or service name")
     args = parser.parse_args()
     if args.min_count < 1:
         parser.error("--min-count must be at least 1")
@@ -71,4 +73,8 @@ if __name__ == "__main__":
 
     counts = {service: count for service, count in counts.items()
               if count >= args.min_count}
+    if args.sort == "count":
+        counts = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+    elif args.sort == "service":
+        counts = dict(sorted(counts.items()))
     print(json.dumps(counts) if args.json else counts)
