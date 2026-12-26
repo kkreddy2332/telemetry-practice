@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 
@@ -16,38 +17,42 @@ def count_errors(events):
 
 def count_file(path):
     with path.open(encoding="utf-8-sig", newline="") as source:
-        rows = csv.reader(source, strict=True)
+        return count_csv(source)
 
-        def events():
-            header = next(rows, [])
-            required = {"service", "level"}
-            if not required.issubset(header):
-                raise ValueError("CSV must include the columns service and level")
-            if any(header.count(name) > 1 for name in required):
-                raise ValueError("duplicate service or level column")
 
-            service_index, level_index = header.index("service"), header.index("level")
-            for row in rows:
-                if not row:
-                    continue
-                if len(row) > len(header):
-                    raise ValueError(f"unexpected extra fields on line {rows.line_num}")
-                if (len(row) <= max(service_index, level_index)
-                        or not row[service_index].strip() or not row[level_index].strip()):
-                    raise ValueError(f"missing service or level on line {rows.line_num}")
-                yield {"service": row[service_index], "level": row[level_index]}
+def count_csv(source):
+    rows = csv.reader(source, strict=True)
 
-        try:
-            return count_errors(events())
-        except csv.Error as error:
-            raise ValueError(f"invalid CSV on line {rows.line_num}: {error}") from error
+    def events():
+        header = next(rows, [])
+        required = {"service", "level"}
+        if not required.issubset(header):
+            raise ValueError("CSV must include the columns service and level")
+        if any(header.count(name) > 1 for name in required):
+            raise ValueError("duplicate service or level column")
+
+        service_index, level_index = header.index("service"), header.index("level")
+        for row in rows:
+            if not row:
+                continue
+            if len(row) > len(header):
+                raise ValueError(f"unexpected extra fields on line {rows.line_num}")
+            if (len(row) <= max(service_index, level_index)
+                    or not row[service_index].strip() or not row[level_index].strip()):
+                raise ValueError(f"missing service or level on line {rows.line_num}")
+            yield {"service": row[service_index], "level": row[level_index]}
+
+    try:
+        return count_errors(events())
+    except csv.Error as error:
+        raise ValueError(f"invalid CSV on line {rows.line_num}: {error}") from error
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Count ERROR log events by service.")
-    parser.add_argument("csv_file", nargs="?", type=Path,
+    parser.add_argument("csv_file", nargs="?",
                         default=Path(__file__).with_name("events.csv"),
-                        help="CSV input (default: bundled events.csv)")
+                        help="CSV input, or - for stdin (default: bundled events.csv)")
     parser.add_argument("--json", action="store_true",
                         help="output counts as JSON")
     parser.add_argument("--min-count", type=int, default=1,
@@ -56,8 +61,12 @@ if __name__ == "__main__":
     if args.min_count < 1:
         parser.error("--min-count must be at least 1")
     try:
-        counts = count_file(args.csv_file)
-    except (OSError, ValueError, csv.Error) as error:
+        if args.csv_file == "-":
+            sys.stdin.reconfigure(encoding="utf-8-sig", newline="")
+            counts = count_csv(sys.stdin)
+        else:
+            counts = count_file(Path(args.csv_file))
+    except (OSError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
 
     counts = {service: count for service, count in counts.items()

@@ -101,3 +101,12 @@ class ErrorCounterTests(unittest.TestCase):
                     path.write_text(f"service,level\n{row}\n", encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, "missing service or level on line 2"):
                         count_file(path)
+
+    def test_stdin_cli_accepts_utf8_bom(self):
+        script = Path(__file__).with_name("count_errors.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "-", "--json"],
+            input='service,level,note\ncaf\u00e9,ERROR,"first\nsecond"\n'.encode("utf-8-sig"),
+            capture_output=True, check=True
+        )
+        self.assertEqual(json.loads(result.stdout), {"caf\u00e9": 1})
