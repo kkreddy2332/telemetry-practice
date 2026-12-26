@@ -33,7 +33,7 @@ def count_file(path):
                 if len(row) > len(header):
                     raise ValueError(f"unexpected extra fields on line {rows.line_num}")
                 if (len(row) <= max(service_index, level_index)
-                        or not row[service_index] or not row[level_index]):
+                        or not row[service_index].strip() or not row[level_index].strip()):
                     raise ValueError(f"missing service or level on line {rows.line_num}")
                 yield {"service": row[service_index], "level": row[level_index]}
 

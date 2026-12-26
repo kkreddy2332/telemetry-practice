@@ -92,3 +92,12 @@ class ErrorCounterTests(unittest.TestCase):
             path.write_text('service,level,note\npayment,ERROR,"first\nsecond"\n\ncheckout,ERROR,"open', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "invalid CSV on line 5"):
                 count_file(path)
+
+    def test_whitespace_only_required_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.csv"
+            for row in ("  ,ERROR", "payment, \t"):
+                with self.subTest(row=row):
+                    path.write_text(f"service,level\n{row}\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "missing service or level on line 2"):
+                        count_file(path)
