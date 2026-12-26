@@ -85,3 +85,10 @@ class ErrorCounterTests(unittest.TestCase):
         )
         self.assertEqual(invalid.returncode, 2)
         self.assertIn("--min-count must be at least 1", invalid.stderr)
+
+    def test_malformed_csv_reports_physical_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.csv"
+            path.write_text('service,level,note\npayment,ERROR,"first\nsecond"\n\ncheckout,ERROR,"open', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid CSV on line 5"):
+                count_file(path)

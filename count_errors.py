@@ -16,23 +16,31 @@ def count_errors(events):
 
 def count_file(path):
     with path.open(encoding="utf-8-sig", newline="") as source:
-        rows = csv.DictReader(source, strict=True)
-        required = {"service", "level"}
-        if not required.issubset(rows.fieldnames or []):
-            raise ValueError("CSV must include the columns service and level")
-
-        if any(rows.fieldnames.count(name) > 1 for name in required):
-            raise ValueError("duplicate service or level column")
+        rows = csv.reader(source, strict=True)
 
         def events():
-            for row in rows:
-                if None in row:
-                    raise ValueError(f"unexpected extra fields on line {rows.line_num}")
-                if not row["service"] or not row["level"]:
-                    raise ValueError(f"missing service or level on line {rows.line_num}")
-                yield row
+            header = next(rows, [])
+            required = {"service", "level"}
+            if not required.issubset(header):
+                raise ValueError("CSV must include the columns service and level")
+            if any(header.count(name) > 1 for name in required):
+                raise ValueError("duplicate service or level column")
 
-        return count_errors(events())
+            service_index, level_index = header.index("service"), header.index("level")
+            for row in rows:
+                if not row:
+                    continue
+                if len(row) > len(header):
+                    raise ValueError(f"unexpected extra fields on line {rows.line_num}")
+                if (len(row) <= max(service_index, level_index)
+                        or not row[service_index] or not row[level_index]):
+                    raise ValueError(f"missing service or level on line {rows.line_num}")
+                yield {"service": row[service_index], "level": row[level_index]}
+
+        try:
+            return count_errors(events())
+        except csv.Error as error:
+            raise ValueError(f"invalid CSV on line {rows.line_num}: {error}") from error
 
 
 if __name__ == "__main__":
