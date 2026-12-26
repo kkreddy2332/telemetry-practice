@@ -44,6 +44,22 @@ py count_errors.py --json --min-count 2
 
 The sample produces `{"payment": 2}`. Records with surplus fields are rejected.
 
+### Stream and rank a report
+
+On a POSIX shell, send a UTF-8 file to standard input and show the five services
+with the most errors, keeping only services with at least two errors.
+
+```sh
+python count_errors.py - --json --min-count 2 --top 5 < events.csv
+```
+
+Pass `--sort service` to order by service name before applying the limit.
+With `--sort count`, equal counts are ordered by service name.
+
+For malformed CSV, the error includes the physical line where the parser
+stopped. Required fields containing only whitespace are treated as missing.
+Input errors exit with status 1. Invalid CLI arguments exit with status 2.
+
 ### Checks
 
 Run the CSV validation, counting, and command-line tests:
