@@ -2,6 +2,7 @@ import argparse
 import csv
 import json
 import sys
+from itertools import islice
 from pathlib import Path
 
 
@@ -59,9 +60,13 @@ if __name__ == "__main__":
                         help="only show services with at least this many errors")
     parser.add_argument("--sort", choices=("count", "service"),
                         help="order by error count or service name")
+    parser.add_argument("--top", type=int, metavar="N",
+                        help="show at most N services (default order: highest count first)")
     args = parser.parse_args()
     if args.min_count < 1:
         parser.error("--min-count must be at least 1")
+    if args.top is not None and args.top < 1:
+        parser.error("--top must be at least 1")
     try:
         if args.csv_file == "-":
             sys.stdin.reconfigure(encoding="utf-8-sig", newline="")
@@ -73,8 +78,11 @@ if __name__ == "__main__":
 
     counts = {service: count for service, count in counts.items()
               if count >= args.min_count}
-    if args.sort == "count":
+    order = args.sort or ("count" if args.top is not None else None)
+    if order == "count":
         counts = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
-    elif args.sort == "service":
+    elif order == "service":
         counts = dict(sorted(counts.items()))
+    if args.top is not None:
+        counts = dict(islice(counts.items(), min(args.top, len(counts))))
     print(json.dumps(counts) if args.json else counts)

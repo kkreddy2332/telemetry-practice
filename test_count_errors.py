@@ -124,3 +124,25 @@ class ErrorCounterTests(unittest.TestCase):
                     input=rows, capture_output=True, text=True, check=True
                 )
                 self.assertEqual(list(json.loads(result.stdout).items()), expected)
+
+    def test_top_cli(self):
+        script = Path(__file__).with_name("count_errors.py")
+        rows = "service,level\nzeta,ERROR\nalpha,ERROR\nbeta,ERROR\nbeta,ERROR\n"
+        for options, expected in (
+            (["--top", "1"], [("beta", 2)]),
+            (["--top", str(sys.maxsize + 1)], [("beta", 2), ("alpha", 1), ("zeta", 1)]),
+            (["--top", "1", "--sort", "service"], [("alpha", 1)]),
+            (["--top", "3", "--min-count", "2"], [("beta", 2)]),
+        ):
+            with self.subTest(options=options):
+                result = subprocess.run(
+                    [sys.executable, str(script), "-", "--json", *options],
+                    input=rows, capture_output=True, text=True, check=True
+                )
+                self.assertEqual(list(json.loads(result.stdout).items()), expected)
+        invalid = subprocess.run(
+            [sys.executable, str(script), "--top", "0"],
+            capture_output=True, text=True
+        )
+        self.assertEqual(invalid.returncode, 2)
+        self.assertIn("--top must be at least 1", invalid.stderr)
